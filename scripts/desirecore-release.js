@@ -12,6 +12,11 @@ if (!image || values.image.length > 2048 || (image[1] && Number(image[1]) > 6553
   throw new Error('Required: --image registry/repository@sha256:<digest> --commit <git-sha> --output <new-directory>')
 }
 
+// Keep a single offline identity across the web app, signed release definition and market listing.
+const logo = readFileSync(new URL('../web/public/mysql-backup.png', import.meta.url))
+const icon = 'data:image/png;base64,' + logo.toString('base64')
+if (icon.length > 2048) throw new Error('The packaged Logo must fit the 2048-character DesireCore icon field')
+
 const files = [
   { path: 'LICENSE', role: 'license', bytes: readFileSync(new URL('../LICENSE', import.meta.url)) },
   { path: 'run.md', role: 'documentation', bytes: readFileSync(new URL('../desirecore/run.md', import.meta.url)) }
@@ -23,6 +28,7 @@ const manifest = {
   definition: {
     id: 'mysql-backup',
     name: 'MySQL Backup',
+    icon,
     version,
     productKind: 'application',
     entrypoints: [{ id: 'main', name: 'Backup Workbench', kind: 'embedded-web', serviceRef: 'mysql-backup' }],

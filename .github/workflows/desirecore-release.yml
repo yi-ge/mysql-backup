@@ -1,0 +1,47 @@
+name: Build DesireCore release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Publish versioned image and prepare the market ZIP
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker run --privileged --rm tonistiigi/binfmt:qemu-v9.2.2 --install arm64
+          docker buildx create --driver docker-container --use
+          docker buildx build --platform linux/amd64,linux/arm64 --push \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.licenses=MIT" \
+            --tag "$image:$version" --metadata-file "$RUNNER_TEMP/image.json" .
+          digest=$(jq -er '."containerimage.digest" | select(test("^sha256:[a-f0-9]{64}$"))' "$RUNNER_TEMP/image.json")
+          npm run release:desirecore -- --image "$image@$digest" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/materials"
+          jq -er '.definition.icon | sub("^data:image/png;base64,"; "")' "$RUNNER_TEMP/materials/app-release.json" | base64 --decode | cmp web/public/mysql-backup.png
+          mkdir -p release
+          zip -j -X release/mysql-backup-desirecore.zip "$RUNNER_TEMP/materials/"{app-release.json,LICENSE,run.md}
+          (cd release && sha256sum mysql-backup-desirecore.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mysql-backup-desirecore
+          path: release/
+          if-no-files-found: error

@@ -137,3 +137,4 @@ jobs:
           image=$(docker image inspect "$registry_address/mysql-backup:ci" | jq -er --arg registry "$registry_address" '.[0].RepoDigests[] | select(startswith($registry + "/mysql-backup@"))')
           npm run release:desirecore -- --image "$image" --commit "$GITHUB_SHA" --output "$work_path/release"
           jq -e --arg image "$image" '.delivery.imageRefs == [$image]' "$work_path/release/app-release.json"
+          jq -er '.definition.icon | select(startswith("data:image/png;base64,")) | ltrimstr("data:image/png;base64,")' "$work_path/release/app-release.json" | base64 --decode | cmp - web/public/mysql-backup.png

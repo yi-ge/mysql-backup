@@ -67,6 +67,9 @@ HOST=127.0.0.1 PORT=8080 WORKPATH=./db npm start
 npm run release:desirecore -- --image "$IMAGE_REPO_DIGEST" --commit "$(git rev-parse HEAD)" --output ./dist-desirecore
 ```
 
+The packager embeds the application artwork from `web/public/mysql-backup.png` in the versioned definition. The market listing, installed launcher and workspace tab can display it offline.
+
+
 按 [DesireCore 纳管和 Web 配置说明](desirecore/run.md) 安装。工作节点应保持常驻。安装材料引用精确镜像和源码提交，密钥、旧配置及业务数据保留在部署侧。
 
 在工作台「设置 → Agent 工具」按用途签发可撤销令牌。MCP 使用 Streamable HTTP `POST /mcp`，通过 `Authorization: Bearer …` 认证。只读工具列出计划和运行、读取回执、检查归档状态。操作范围还支持立即备份、解冻以及按管理员权限发起隔离恢复。由实际权限共同限制访问范围。备份和恢复提交接受 `requestId`，以同一值重试可获取原运行 ID。

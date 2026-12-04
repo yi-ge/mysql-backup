@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24.22.3-bookworm-slim AS web
+FROM node:24.23.0-bookworm-slim AS web
 WORKDIR /project
 COPY package.json package-lock.json ./
 COPY patches ./patches
@@ -8,7 +8,7 @@ COPY vite.config.js ./
 COPY web ./web
 RUN npm run build
 
-FROM node:24.22.3-bookworm-slim
+FROM node:24.23.0-bookworm-slim
 WORKDIR /project
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates default-mysql-client \
   && rm -rf /var/lib/apt/lists/*
